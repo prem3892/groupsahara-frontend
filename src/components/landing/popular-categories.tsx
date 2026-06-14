@@ -1,0 +1,150 @@
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { categoryTreeApi, queryKeys, type CategoryTreeNode } from "@/src/api/api";
+import { SpinnerIcon } from "@/src/components/icons";
+
+interface PopularCategoriesProps {
+  /** Kept for backwards-compat with the landing page; clicking a tile now
+   *  navigates to the category page instead of filtering in place. */
+  selectedCategoryId?: number | null;
+  onSelect?: (categoryId: number | null) => void;
+}
+
+/** Videos for the right-hand collage (order: video2, video3, video4, video1). */
+const COLLAGE_VIDEOS = [
+  "/videos/video2.mp4",
+  "/videos/video3.mp4",
+  "/videos/video4.mp4",
+  "/videos/video1.mp4",
+];
+
+/** Emoji fallback per category name (used when a category has no image). */
+const EMOJI_BY_NAME: Record<string, string> = {
+  "executive chef": "👨‍🍳",
+  "sous chef": "🍳",
+  cdp: "🍲",
+  commis: "🔪",
+  steward: "🍽️",
+  housekeeping: "🧹",
+  "utility staff": "🧽",
+  bartender: "🍸",
+  chef: "👨‍🍳",
+  "chef catagory": "👨‍🍳",
+  "helpers & waiters": "🧑‍🍳",
+  carpenter: "🔨",
+  electrician: "💡",
+  "pest controll": "🐜",
+  "pest control": "🐜",
+  technician: "🛠️",
+  "deep cleaning": "🧼",
+  plumber: "🚿",
+  cleaning: "🧹",
+  beauty: "💇",
+  salon: "💅",
+};
+
+const FALLBACK_EMOJI = "🧰";
+
+function emojiFor(name: string): string {
+  return EMOJI_BY_NAME[name.trim().toLowerCase()] ?? FALLBACK_EMOJI;
+}
+
+export function PopularCategories(_props: PopularCategoriesProps) {
+  void _props;
+  const { data, isLoading, isError } = useQuery({
+    queryKey: queryKeys.categoryTree,
+    queryFn: () => categoryTreeApi.tree(),
+  });
+
+  const categories = data ?? [];
+
+  return (
+    <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <div className="mb-8 text-center">
+        <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+          POPULAR CATEGORIES
+        </h2>
+        <p className="mx-auto mt-2 max-w-2xl text-sm text-gray-500 sm:text-base">
+          Choose your service category and connect with top-rated professionals near you.
+        </p>
+      </div>
+
+      <div className="grid items-stretch gap-6 lg:grid-cols-[1.1fr_1fr]">
+        {/* LEFT — category card */}
+        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+          {isLoading ? (
+            <div className="flex h-72 items-center justify-center text-gray-400">
+              <SpinnerIcon className="h-6 w-6" />
+            </div>
+          ) : isError ? (
+            <p className="py-20 text-center text-sm text-gray-500">
+              Couldn’t load categories.
+            </p>
+          ) : categories.length === 0 ? (
+            <p className="py-20 text-center text-sm text-gray-500">No categories yet.</p>
+          ) : (
+            <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4">
+              {categories.map((category) => (
+                <CategoryTile key={category.categoryId} category={category} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT — video collage covering the space */}
+        <div className="hidden grid-cols-2 gap-4 lg:grid">
+          {COLLAGE_VIDEOS.map((src, i) => (
+            <CollageVideo key={i} src={src} className="aspect-square" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CategoryTile({ category }: { category: CategoryTreeNode }) {
+  const hasImage = Boolean(category.profileImage);
+  return (
+    <Link
+      href={`/category/${category.categoryId}`}
+      className="group flex cursor-pointer flex-col items-center gap-3 text-center"
+    >
+      <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-gray-50 transition group-hover:border-gray-200 group-hover:shadow-sm">
+        {hasImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- external category images
+          <img
+            src={category.profileImage}
+            alt={category.name}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <span className="text-4xl transition duration-300 group-hover:scale-110">
+            {emojiFor(category.name)}
+          </span>
+        )}
+      </div>
+      <p className="line-clamp-2 text-sm font-medium leading-tight text-gray-800">
+        {category.name}
+      </p>
+    </Link>
+  );
+}
+
+function CollageVideo({ src, className }: { src: string; className?: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-black ${className ?? ""}`}
+    >
+      <video
+        src={src}
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    </div>
+  );
+}
